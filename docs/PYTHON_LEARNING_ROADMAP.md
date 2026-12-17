@@ -210,19 +210,39 @@ C16 的 `PART opener` 角色不是从编号猜测而来：C15 已明确关闭 P3
   `D:\MySoftwareDownload\PythonPractice\LearningPython5E\docs\C20_COMPREHENSIONS_REVISITED_AND_GENERATORS_STARTUP_TEMPLATE.md`，
   仓库入口为
   [`C20_COMPREHENSIONS_REVISITED_AND_GENERATORS_STARTUP_TEMPLATE.md`](C20_COMPREHENSIONS_REVISITED_AND_GENERATORS_STARTUP_TEMPLATE.md)。
-- **交接边界**：C19 关闭后另开新会话，从 C20 preparation 开始；未排期 C20
-  pre-quiz capstone，流式管线仍只是候选。C20 新模板负责其有限课程与关卡，
-  本次不预建 C20 练习、不开始教学，也不提前关闭 P4。
+- **完成证据（2026-10-30）**：正式主线、A1—F1 共 `11 / 11` 题审批、画像同步
+  和 22.0—22.15 阶段末笔记均已完成；稳定得分 `100 / 100`。持久记录与唯一
+  C21 模板验证通过后，本章于 2026-10-30 标记为 `closed`；既定能力判断不变。
+- **关卡结论**：C20 启动模板未排期 pre-quiz capstone；流式管线候选、06 实验与
+  F1 不被追认为项目。可选实体书问答/专题不阻塞关闭，不改变稳定分数或能力判断。
+- **下一交接**：只生成第 6.6 节的唯一 C21 模板，建议另开会话执行 preparation；
+  本轮不创建 C21 实验、不开始教学，P4 仍在进行。
 
-### 6.6 `C21_Benchmarking_and_Function_Pitfalls`：P4 收束
+### 6.6 `C21_Benchmarking_and_Function_Pitfalls`：可重复基准、函数陷阱与 P4 收束
 
 - **定制重点**：`timeit` 与计时基本方法；正确性先于性能；复核可变默认值、晚绑定
   闭包、递归限制、生成器复用、过度抽象和注解误用。
 - **前后依赖**：综合整个 P4；只建立模块/包边界的交接问题，不提前系统教授 P5。
 - **现代补充**：`time.perf_counter()`、重复测量、代表值、热身与环境记录；明确微基准
   不能无条件外推生产性能，`cProfile` 只作可选入口。
-- **阶段成果候选**：“可组合函数管线 + 可复现实验/基准报告”。它当前仍是候选，
-  是否成为 C21 的 pre-quiz capstone 必须等权威路线或用户以后明确排期。
+- **阶段成果候选**：“可组合函数管线 + 可复现实验/基准报告”。它仍是候选，
+  未安排 C21 pre-quiz capstone；当前默认 `mainline 100% -> stage quiz`。
+  只有以本章启动模板为基线、并保存和协调明确范围变更后，才改变关卡；
+  不因 PART closer 角色或后加路线条目自动追认项目。
+- **唯一交接身份（2026-10-30 明确字段）**：目录身份
+  `C21_Benchmarking_and_Function_Pitfalls`；正式标题“可重复基准、函数陷阱与
+  P4 收束”；角色 `PART closer`。本次把原 6.6 节既定定位写成显式字段，
+  不是新增另一章或重新安排课程顺序。
+- **唯一启动模板目标**：
+  `D:\MySoftwareDownload\PythonPractice\LearningPython5E\docs\C21_BENCHMARKING_AND_FUNCTION_PITFALLS_STARTUP_TEMPLATE.md`，
+  仓库入口为
+  [`C21_BENCHMARKING_AND_FUNCTION_PITFALLS_STARTUP_TEMPLATE.md`](C21_BENCHMARKING_AND_FUNCTION_PITFALLS_STARTUP_TEMPLATE.md)。
+- **边界职责**：综合 C16—C20 已有证据及 C21 新的等价工作负载/测量能力，
+  把 P4 综合复核纳入本章测验、笔记和最终收束。只有届时证据齐全才关闭 P4；
+  届时结合画像、项目需求与模块/包边界风险协调下一 PART 的直接入口，
+  先持久确认身份/角色/唯一路径，再生成一份模板，不冻结更远章节细节。
+- **冷启动边界**：C20 关闭后另开会话，从 C21 preparation 开始；目前没有 C21
+  主线学习或掌握证据。具体有限课程与节奏以本章唯一启动模板为准。
 
 P4 仍按一个会话一个 `CHAPTER` 推进。本节只冻结 C16-C21 的章级路由与依赖，不把
 整个 P4 变成一次会话任务，也不提前冻结 P5 以后的逐章教学细节。
@@ -292,14 +312,18 @@ P4 仍按一个会话一个 `CHAPTER` 推进。本节只冻结 C16-C21 的章级
 - `C19_Advanced_Function_Topics`：正式主线、`11 / 11` 题逐题审批、画像、
   阶段末笔记与最终收束均已完成；2026-10-01 标记为 `closed`，稳定得分
   `100 / 100`。没有已排期 pre-quiz capstone；F1 和路线候选不被追认为项目关卡。
-- 唯一下一章：`C20_Comprehensions_Revisited_and_Generators`，正式标题
-  “生成器函数状态”，章节角色 `normal`，唯一已验证入口见第 6.5 节。
-  应另开新会话执行 C20 preparation；本次未开始 C20 教学。
+- `C20_Comprehensions_Revisited_and_Generators`：正式主线、`11 / 11` 题审批、
+  画像、22.0—22.15 阶段笔记和最终收束已完成，稳定得分 `100 / 100`；
+  2026-10-30 标记为 `closed`。逐文件 ledger 位于本章 README，唯一 C21 模板
+  已验证；无已排期 capstone，既定能力判断不变。
+- 唯一下一章：`C21_Benchmarking_and_Function_Pitfalls`，正式标题
+  “可重复基准、函数陷阱与 P4 收束”，角色 `PART closer`，唯一路径见第 6.6 节。
+  应另开新会话执行 C21 preparation；本次未开始 C21 教学，P4 尚未关闭。
 - 环境状态：保留旧 Python `3.9.13` 与 `.venv`；新增 Python `3.14.5` 与
   `.venv-py314`；后续日常学习默认使用 `.venv-py314`；PyCharm 升级暂缓，
   项目 SDK 已指向 `.venv-py314`，但旧 IDE 的版本标签不可信。
-- P3 的 C10-C15 与 P4 的 C16-C19 启动模板继续作为历史课程入口保留；它们不替代
-  当前交接的 C20 模板，也不因章节关闭而改写为完成报告。
+- P3 的 C10-C15 与 P4 的 C16-C20 启动模板继续作为历史课程入口保留；它们不替代
+  当前交接的 C21 模板，也不因章节关闭而改写为完成报告。
 
 ## 10. 官方参考
 

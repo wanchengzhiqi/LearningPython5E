@@ -47,6 +47,11 @@
   的唯一新会话启动模板，正式标题“生成器函数状态”，角色 `normal`。承接 C19
   的 `100 / 100` 稳定结论、最终画像和阶段末笔记；只准备并推进 C20，
   不重复 C14 基础，不把流式管线候选视为已排期 capstone。
+- [`C21_BENCHMARKING_AND_FUNCTION_PITFALLS_STARTUP_TEMPLATE.md`](C21_BENCHMARKING_AND_FUNCTION_PITFALLS_STARTUP_TEMPLATE.md)：
+  进入 `P4_Functions_and_Generators / C21_Benchmarking_and_Function_Pitfalls` 的
+  唯一新会话启动模板，正式标题“可重复基准、函数陷阱与 P4 收束”，角色
+  `PART closer`。承接 C20 的 `100 / 100`、最终画像和 22.0—22.15 笔记；
+  首轮只准备有限实验，不自动安排候选 capstone，不提前教授下一 PART。
 - [`LEARNING_PYTHON_5E_REMAINING_OUTLINE_SOURCE.md`](LEARNING_PYTHON_5E_REMAINING_OUTLINE_SOURCE.md)：
   保存用户提供的 P3-P8 目录来源摘录及其与定制路线的映射说明。它只负责来源
   追溯，不是课程路线权威。
