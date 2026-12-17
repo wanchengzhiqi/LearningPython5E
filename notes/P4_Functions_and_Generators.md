@@ -2002,3 +2002,537 @@ lambda 无特权：单表达式仍可能修改对象，也遵守普通作用域�
 ~~~
 
 本节完成 C19 的阶段末知识沉淀；2026-10-01 最终收束已验证并标记为 `closed`，稳定成绩和能力判断不变。下一章唯一入口为 [C20 新会话启动模板](../docs/C20_COMPREHENSIONS_REVISITED_AND_GENERATORS_STARTUP_TEMPLATE.md)。实体书问答属于可选补充，不阻塞收束；C20 应另开会话从 preparation 开始，不在这里提前教学。
+
+---
+
+## 22. C20 生成器函数状态：暂停恢复、顺序委托与有限流式合同
+
+### 22.0 阶段状态和可追溯入口
+
+- **章节身份**：`P4_Functions_and_Generators / C20_Comprehensions_Revisited_and_Generators`，角色 `normal`。启动模板与路线图一致：C16 是 PART opener，C21 是 PART closer，C20 不打开或关闭 P4。
+- **范围权威**：[C20 启动模板](../docs/C20_COMPREHENSIONS_REVISITED_AND_GENERATORS_STARTUP_TEMPLATE.md)。本节根据正式主线回答、[01—06 实验与 README](../practice/P4_Functions_and_Generators/C20_Comprehensions_Revisited_and_Generators/README.md)、[阶段测验及批改记录](../practice/P4_Functions_and_Generators/C20_Comprehensions_Revisited_and_Generators/stage_quiz_comprehensions_revisited_and_generators.md)和[最终学习画像](Python_Learning_Profile.md)整理；同主题材料不增加必学范围。
+- **稳定证据**：2026-10-29 完成 A1—F1 共 `11 / 11` 题审批，稳定得分 `100 / 100`；核心机制、F1 实现与针对性运行通过。非扣分措辞澄清见 22.13，不据此虚构活跃主干误解。
+- **本节状态（2026-10-30）**：正式主线、测验审批、画像同步、阶段笔记和最终收束均已完成，C20 标记为 `closed`。持久记录及唯一 C21 模板已验证；没有已排期的测验前 capstone，06 与 F1 不追认为综合项目，P4 仍在进行。
+- **历史时点**：README 的“正式主线尚未开始”记录的是 2026-10-02 preparation，考卷与画像的 stage_note 游标记录的是批改完成时点；不能用早期快照倒退当前进度。
+- **承接而不重抄**：迭代协议与推导式见 C14；调用、参数匹配和赋值边界见 18.3—18.4、20.2；闭包和晚绑定见 21.4—21.5。本章新增重点是同一次执行跨暂停点延续，以及它与消费、所有权和失败效果的组合。
+
+### 22.1 有限路线图、应知应会与本质模型
+
+| 路线 | 应知应会 | 主要误区与修复 |
+| --- | --- | --- |
+| 函数、生成器对象、产出对象 | 区分定义、调用创建、首次推进；定位实参求值和参数匹配 | 无函数体执行，不等于调用阶段没有效果 |
+| 暂停、恢复和局部状态 | 从 yield 之后继续；分别画每次执行的绑定和共享数据 | 独立执行状态不等于所有对象彼此隔离 |
+| 产出、终止和重建 | 区分 yield 值与 StopIteration.value，识别最后产出后的暂停 | 最后一项到手，不等于结束代码已执行 |
+| genexp 与生成器函数 | 比较最左来源即时求值、参数绑定及后续名字读取 | 不是“所有代码都延迟”或“参数被冻结” |
+| 最小 yield from | 顺序转交子项，追踪子结束与外层恢复，跨过空子段 | 不复制数据、不并发；空产出也可能有工作 |
+| 有限本地化管线 | 分别检查结果、消费、时点、身份、所有权及失败前效果 | 物化不是深拷贝，重新包装不是重放 |
+
+**必学核心**就是上表六项。**必要补救**只针对实际暴露的状态、引用、消费和证据边界。`gi_frame`、`send()/throw()/close()`、完整委托返回协议属于可选范围；异步、并发、完整资源管理、通用异常体系、性能基准、装饰器和通用流处理框架均不展开。
+
+本章的本质模型同时保留三层：
+
+~~~text
+对象层：生成器函数 F → 调用得到生成器对象 G → 推进时交出数据对象 D
+执行层：已创建 → 运行 → 在 yield 暂停 → 恢复 → 正常结束或异常终止
+消费层：谁推进 G？推进几次？读了几项？交付几项？哪个上游仍有尾部？
+
+G 保存继续执行所需的状态和引用；它不是预先装满所有结果的容器。
+暂停保留引用关系，不生成源数据的深快照。
+~~~
+
+每个检查点都回答：**哪个生成器、停在哪一句、局部名字指向谁、已经发生什么、下一次推进将先做什么。** 这比只预测最终列表更能发现边界错误。
+
+### 22.2 调用创建与函数体启动：惰性从哪里开始
+
+在本章的普通同步函数中，函数体含有属于它自己的 `yield`，就定义了生成器函数。调用它时先完成普通实参表达式求值和参数匹配；成功调用取得生成器对象，函数体留待推进时执行。`def`、调用表达式、生成器对象和产出的记录不是同一个层次。
+
+~~~python
+def argument(record, events):
+    events.append("argument")
+    return record
+
+def produce(record, events):
+    events.append("start")
+    yield record
+    events.append("end")
+
+events = []
+record = {"key": "menu.start"}
+stream = produce(argument(record, events), events)
+assert events == ["argument"]
+assert iter(stream) is stream
+record["key"] = "menu.continue"
+item = next(stream)
+assert item is record and item["key"] == "menu.continue"
+assert events == ["argument", "start"]
+assert list(stream) == []
+assert events == ["argument", "start", "end"]
+
+rejected = "old"
+failed_events = []
+try:
+    rejected = produce(argument(record, failed_events))
+except TypeError:
+    pass
+else:
+    raise AssertionError("missing events must fail at the call")
+assert rejected == "old" and failed_events == ["argument"]
+~~~
+
+关键时间线是：
+
+~~~text
+求值 argument(...) 并保留其效果
+→ 匹配、绑定形参 → 成功取得生成器对象 → stream 赋值完成
+→ 首次 next(stream) 才执行 start → yield 交出 record
+→ 后一次消费恢复并执行 end → 结束，无额外数据项
+~~~
+
+修复三种常见说法：
+
+- “创建时什么都没做”：只能说该生成器函数体尚未运行；实参函数可能已记录、读取或抛错，参数缺失也在调用时失败。
+- “参数冻结了数据”：绑定保存的是对象引用，不是拷贝。创建后、首次推进前原地修改同一字典，函数体之后可以看见；外部名字重绑则不会追溯改写已有形参绑定。
+- “yield 返回了函数结果”：宜说 yield **交出对象，使这一次 next 返回它**；此时生成器执行暂停，并没有通过 return 结束。
+
+### 22.3 暂停与恢复：独立绑定，共享对象
+
+生成器停在 `yield` 时，局部绑定和执行位置留待后续推进使用；再次 `next()` 从该暂停点继续，不会重新执行函数开头。简写为“状态保留”时，不能理解为共享对象的内容也被锁定。
+
+~~~python
+def twice(label, record, events):
+    count = 0
+    while count < 2:
+        count += 1
+        events.append((label, "yield", count, record["text"]))
+        yield record
+        events.append((label, "resume", count, record["text"]))
+    events.append((label, "end"))
+
+events = []
+original = {"text": "Start"}
+left = twice("A", original, events)
+right = twice("B", original, events)
+first = next(left)
+first["text"] = "Begin"
+assert next(right) is original
+first = {"text": "Detached"}
+again = next(right)
+assert again is original and first is not original
+assert events[-2:] == [
+    ("B", "resume", 1, "Begin"),
+    ("B", "yield", 2, "Begin"),
+]
+assert ("B", "end") not in events
+assert list(right) == []
+assert events[-2:] == [("B", "resume", 2, "Begin"), ("B", "end")]
+tail = list(left)
+assert len(tail) == 1 and tail[0] is original
+~~~
+
+两次调用的 `count` 绑定独立；两次调用的 `record` 起初都指向同一个字典。`first = {...}` 只更换调用方名字的目标，不修改原字典，也不修改 B 的形参绑定。
+
+读恢复点时尤其注意：
+
+- 第 N 次成功产出之后，仍可能有事件、局部重绑或结束检查尚未执行。即使代码最终不会再产出，也要下一次推进才能执行它们。
+- B2 中 `yield` 后先记录 resume，再创建下一份局部字典，最后才回到循环条件；因此最终恢复时还创建了 `Begin!!` 字典，但没有第三次产出。创建对象不等于交付对象。
+- 局部 `record = new_dict` 与调用方名字重绑是不同操作；前者改变该次执行后续读取的对象，先前交出的字典引用不随之迁移。
+- 一边耗尽不自动推进另一边。两条执行可以独立暂停，却仍通过共享 `tags` 看到同一处修改。
+- 事件里保存 `record["text"]` 的字符串，是当时读取的对象；后来替换字典槽位不改旧字符串。若日志保存的是字典或列表本身，则要另查共享变化，不能把日志容器叫深快照。
+
+### 22.4 yield、return 与耗尽：数据通道和结束通道
+
+| 操作或状态 | 当前推进的结果 | 后续意义 |
+| --- | --- | --- |
+| `yield value` | 成功交出 value，哪怕它是 None | 暂停，下一次仍可恢复 |
+| `return summary` | 正常终止，以 StopIteration.value 携带 summary | summary 不是额外的数据项 |
+| 裸 return / 自然落到末尾 | 正常终止，终止值为 None | 本次执行不再恢复 |
+| 已耗尽后再次 next | 再次报告 StopIteration，value 为 None | 不重放原摘要，也不从头运行 |
+| 未处理异常逸出函数体 | 本次推进抛出该异常，生成器执行终止 | 后续消费为空不表示之前正常完成 |
+
+~~~python
+def report(events):
+    events.append("start")
+    yield None
+    events.append("return")
+    return {"produced": 1}
+
+def take_end(stream):
+    try:
+        next(stream)
+    except StopIteration as error:
+        return error.value
+    raise AssertionError("expected termination")
+
+events = []
+stream = report(events)
+assert next(stream) is None
+assert events == ["start"]
+assert take_end(stream) == {"produced": 1}
+assert take_end(stream) is None
+assert events == ["start", "return"]
+
+other_events = []
+probe = report(other_events)
+assert next(probe) is None
+remaining = list(probe)
+assert remaining == [] and take_end(probe) is None
+assert other_events == ["start", "return"]
+~~~
+
+`remaining = list(probe)` 这一次消费已经触发 `return`，并按正常结束处理 StopIteration；它不暴露 `.value` 为列表元素。等到后来再 `next()`，原摘要不会重发。准确的丢失时点是**触发结束的消费者处理终止信号时**，不是第三次 next 才把摘要覆盖掉。
+
+如果把 `return {"produced": 1}` 改为 `yield {"produced": 1}`，字典就从**原先的终止值改为产出值**。手动推进时，第二次 next 交出字典并暂停，第三次 next 才自然结束；对全新生成器做完整 list 消费会得到 `[None, {"produced": 1}]`，并在 list 返回前完成检测结束所需的推进。不要混淆改写前后的对象角色，也不要把完整 list 返回后描述成仍等着执行自然结束。
+
+本章用 return 表示正常结束，不手工 `raise StopIteration(...)` 冒充 return；现代 Python 中 StopIteration 从生成器函数体逸出会转换为 RuntimeError。这里只维护结束边界，不展开异常链专题。
+
+重新调用 `report(...)` 会建立新的执行状态。对于另一些遍历实参来源的生成器函数，重新调用并不自动重建来源；若传入的仍是同一个已耗尽迭代器，新执行也没有旧数据可读。
+
+### 22.5 生成器表达式与函数：保存什么，何时读取
+
+比较二者时必须先看来源表达式写在哪里：`produce(source())` 的 source 是实参，会在调用时执行；如果 source() 写在生成器函数体里，才随函数体延迟。不能仅因右侧是生成器函数调用，就把整条表达式都标成延迟。
+
+~~~python
+def scale(items, factor, events):
+    events.append("body")
+    for item in items:
+        yield item * factor
+
+def compare():
+    values = [1, 2]
+    original = values
+    factor = 2
+    item = "outside"
+    events = []
+    expression = (item * factor for item in values)
+    function = scale(values, factor, events)
+    values = [7, 8]
+    original.append(3)
+    factor = 10
+    assert events == []
+    assert list(expression) == [10, 20, 30]
+    assert list(function) == [2, 4, 6]
+    assert item == "outside" and events == ["body"]
+
+compare()
+~~~
+
+| 维度 | 本例 genexp | 本例生成器函数 |
+| --- | --- | --- |
+| 来源 | 创建表达式时求值最左 iterable，并取得对应迭代器 | 调用时 items 保存旧列表引用；推进到 for 才取得遍历入口 |
+| factor | 推进时读取 compare 的 enclosing 绑定 | 调用时局部形参绑定到整数 2 |
+| 外部 values 重绑 | 不替换已取得的旧列表迭代器 | 不替换已绑定的 items |
+| 旧列表追加 | 本例普通列表迭代器可读到追加项 | 进入 for 时遍历的也仍是旧列表 |
+| 循环名字 item | 不覆盖外层 item | 函数内局部 item 不覆盖调用方 item |
+
+“早绑定”在这里仅说明**参数绑定已完成**，不表示参数不能在函数体重绑，也不表示可变对象内容冻结。genexp 的名字可能来自 enclosing，也可能来自模块 global；须按实际词法位置判断，不能把所有外部名字都称为闭包变量。
+
+两个有限失败边界：
+
+- 最左 iterable 是 None 时，genexp 在创建并取得迭代器的阶段就 TypeError，调用方的新绑定未完成；`scale(None, 2, events)` 却先成功创建对象，首次 next 进入 for 才失败。
+- 来源可以遍历，不保证元素上的操作成立。`text.strip()` 遇到整数，先在读取 strip 属性时 AttributeError，没有进入一个 strip 方法。已经交付的前项和此前事件不回滚。
+
+选择习惯：简单局部映射/过滤可用 genexp；多步骤检查、事件、局部状态和多个产出点用具名生成器函数。相同最终列表只能支持有限的结果比较，不证明创建时点、作用域、异常、身份或效果全部等价。
+
+### 22.6 yield from：顺序委托与两层结束
+
+本章把 `yield from child` 用于**依次转交子迭代的产出**。普通 next 消费下，它在子段尚有数据时持续委托，子段结束后才执行外层下一句。子项仍是原对象，语法本身不复制它；外层和子段也不是并发运行。
+
+~~~python
+def child(label, rows, events):
+    events.append((label, "start"))
+    for row in rows:
+        events.append((label, "yield", row["key"]))
+        yield row
+        events.append((label, "resume"))
+    events.append((label, "end"))
+
+def joined(rows_a, rows_b, events):
+    yield from child("A", rows_a, events)
+    events.append(("outer", "after-A"))
+    yield from child("empty", [], events)
+    yield from child("B", rows_b, events)
+    events.append(("outer", "end"))
+
+events = []
+rows_a = [{"key": "a1"}, {"key": "a2"}]
+rows_b = [{"key": "b"}]
+stream = joined(rows_a, rows_b, events)
+assert next(stream) is rows_a[0]
+assert next(stream) is rows_a[1]
+assert ("outer", "after-A") not in events
+assert ("B", "start") not in events
+offset = len(events)
+assert next(stream) is rows_b[0]
+assert events[offset:] == [
+    ("A", "resume"), ("A", "end"), ("outer", "after-A"),
+    ("empty", "start"), ("empty", "end"),
+    ("B", "start"), ("B", "yield", "b"),
+]
+assert list(stream) == []
+assert events[-3:] == [("B", "resume"), ("B", "end"), ("outer", "end")]
+~~~
+
+第二项 a2 到手时，A 仍暂停在第二个 yield，外层仍暂停于第一处委托；A 的尾部、after-A、空子段和 B 都尚未运行。再一次 next 可以完成 A、穿过空子段并交出 B 的第一项：**一次推进不等于只执行一个事件或只跨过一个子段**。
+
+创建与启动仍须分开：这个版本直到到达 `child("B", ...)` 才创建 B；测验 D2 则提前创建 B 再把它交给外层，所以 B 对象可以早已存在而函数体尚未开始。原主线的判断不能不看代码就移植到变体。
+
+空子段有 start/end，却无数据项；B 最后一次成功产出也不等于 B 与 outer 已结束。这里不把最小顺序转交推广成完整双向委托协议的全部行为。
+
+### 22.7 流式与物化：相同内容，不同时间线和所有权
+
+06 实验的流式组合是 `nonblank(normalize(records, events), events)`；物化组合先执行 `cleaned = list(normalize(...))`，再过滤 cleaned。对本例稳定、合法的有限输入，完整消费后的内容相等，阶段间的交错顺序却不同。
+
+~~~text
+流式：read A → clean A → filter A → 交付 A → read B → ...
+物化：read A → clean A → read B → clean B → ... → filter A → filter B → ...
+
+比较至少六项：结果内容 / 读取与交付数量 / 发生时点 / 对象身份 / 所有权 / 失败前效果。
+~~~
+
+物化回答“现在消费并保存哪些结果”，复制回答“哪些容器或元素要分离”，两者不是同一个问题。06 每次规范化新建字典，但有意保存原 tags 引用；流式运行和物化运行可以各有新字典，却仍共享源 tags。
+
+~~~python
+rows = [{"text": " Start ", "tags": ["ui"]}]
+eager = [{"text": row["text"].strip(), "tags": row["tags"]} for row in rows]
+stream = ({"text": row["text"].strip(), "tags": row["tags"]} for row in rows)
+streamed = list(stream)
+streamed[0]["text"] = "Play"
+streamed[0]["tags"].append("reviewed")
+assert rows[0]["text"] == " Start "
+assert eager[0]["text"] == "Start"
+assert streamed[0] is not eager[0] and eager[0] is not rows[0]
+assert streamed[0]["tags"] is eager[0]["tags"] is rows[0]["tags"]
+assert rows[0]["tags"] == ["ui", "reviewed"]
+~~~
+
+`streamed[0]["text"] = "Play"` 替换的是一个字典槽位的引用，不是修改原字符串；三个字典的 text 槽位彼此独立。tags 的 append 则修改三方共同指向的列表，所以三处均可见。把这个机制叫“共享对象引用”比不加限定地说“按引用传参”更准确。
+
+F1 选择另一份合同：`"tags": list(record["tags"])` 新建标签列表。它隔离该列表的 append 等结构修改，仍是浅复制；题设元素为字符串，足以满足本题的隔离要求，不能外推为任意嵌套对象的深快照。生成器创建时尚未复制数据；复制发生在对应记录被消费处理时。
+
+### 22.8 部分消费、共享上游与重放策略
+
+**生成器状态与上游游标状态必须分开登记。** 对迭代器 upstream，`iter(upstream) is upstream`；再次取 iter 不会重置它。两个不同生成器包装同一个 upstream，仍竞争同一条向前推进的游标。
+
+~~~python
+def nonblank(records, events):
+    for record in records:
+        events.append(("read", record["key"]))
+        if record["text"].strip():
+            yield record
+    events.append(("end",))
+
+rows = [
+    {"key": "menu.start", "text": "Start"},
+    {"key": "blank", "text": " "},
+    {"key": "menu.quit", "text": "Quit"},
+]
+upstream = iter(rows)
+left_events, right_events = [], []
+left = nonblank(upstream, left_events)
+right = nonblank(upstream, right_events)
+for head in left:
+    break
+assert head is rows[0]
+assert next(right) is rows[2]
+assert right_events == [("read", "blank"), ("read", "menu.quit")]
+assert list(left) == []
+assert left_events[-1] == ("end",)
+assert ("end",) not in right_events
+assert list(right) == [] and right_events[-1] == ("end",)
+assert list(nonblank(upstream, [])) == []
+assert [row["key"] for row in nonblank(iter(rows), [])] == ["menu.start", "menu.quit"]
+~~~
+
+这里 right 为交付一条合格记录，读取了 blank 和 quit 两条。left 后来观察到上游结束并执行自己的 end；right 此时仍暂停在 yield，直到再次推进才执行自己的 end。**上游耗尽不自动改变每个包装生成器的暂停位置。**
+
+`break` 只是退出当前消费循环；在本章保留了生成器引用、没有另行关闭的例子里，后续可以继续。部分消费、已耗尽、异常终止、对象不可达、源容器可重遍历是不同事实。`list(stream)` 也不是只查看，它会消费剩余数据，可能执行尾部、触发效果或抛错。
+
+| 预览后还要完整导出的策略 | 前提和代价 |
+| --- | --- |
+| 从可重遍历源建立独立游标 | 源支持再次遍历；两次读取的源内容未必相同，需明确一致性要求 |
+| 先完整物化结果，再分别预览/导出 | 保存完整结果，提前消费和暴露错误；保留对象占用内存，仍须声明复制层级 |
+| 从首次消费起保存所需前缀，再结合后续结果 | 不能丢掉已消费前缀；需管理顺序、缓存和失败后的部分交付 |
+
+因此“完整导出需要保存或重新取得所需数据”成立，“任何方案都必须在预览前全量物化”不成立。本章只要求选出可行策略并说明合同，不扩写通用缓存框架。对共享 upstream 再包一层生成器，既不是数据保存，也不是重新取得历史数据。
+
+### 22.9 失败时点：已交付、临时收集与未到达语句
+
+用 E2 的同一组输入比较：第一条合法 a，第二条 text 为整数而失败，第三条合法 c；每条路径使用各自全新的来源。normalize 记录 read 后检查类型；nonblank 执行 filter。
+
+| 路径 | 失败时调用方结果 | 已发生的前缀效果 | 必须准确的控制流结论 |
+| --- | --- | --- | --- |
+| 手动 for，逐项 append 到 delivered | delivered 留有 a | read a、clean a、filter a、read bad | a 已成功交付；第二次读取失败不撤回前项 |
+| `result = list(stream)` | result 保持原绑定 | 同样已有 filter a 和 read bad | 已进入该赋值，在右侧消费中失败，目标新绑定未完成 |
+| 先 `cleaned = list(normalize(...))`，后给 result 赋过滤结果 | result 保持原绑定 | read a、clean a、read bad，没有 filter | 在前一条 cleaned 赋值失败，根本未到达 result 那条赋值 |
+
+读取赋值语句要按三个问题排序：
+
+1. **控制流是否到达该语句？** 未到达就不能描述它的右侧已经求值失败。
+2. **到达后，右侧是否正常完成？** list 在内部收集过前项，也不等于成功返回了该部分列表。
+3. **目标绑定是否完成？** 若此前 result 指向 old，失败不会自动把 result 改成部分列表；此前日志、源消耗和其他外部修改仍保留。
+
+再分别追踪三层状态：
+
+- normalize 的异常逸出后，它终止；本题 nonblank 正在推进 normalize，异常也从 nonblank 逸出，所以该包装执行同样终止。
+- 外部仍保存的原始 upstream 已交出 bad，但可能尚有 c。失败生成器后续为空，不证明原始来源也耗尽。
+- `next_raw = next(upstream)` 真正取走 c；随后 `list(upstream) == []` 反映的是这次观察消费之后的状态，不能倒推失败当时没有尾部。
+
+边界按实际调用位置判断：06 的调用方若写 `result = materialized(...)`，该调用方确实进入 result 的右侧并在函数内部失败；E2 eager 路径把 cleaned 与 result 两句放在同一层，result 那句尚未到达。相似效果不抹平源码层次差别。
+
+工程上应预先决定是否允许部分交付、谁保存已经交付的对象、谁处理异常，以及是否保留上游尾部供恢复使用。本章没有实现事务回滚，也不把“本次赋值失败”提升成“此前没有任何效果”。
+
+### 22.10 F1 小型流式接口：把合同落实到每个产出点
+
+F1 的设计价值在于：将“按需读取、检查、规范化、过滤、隔离标签列表、记录交付”串成可审查的时间线。输入约定为有限普通记录，字段齐全，tags 是字符串列表；只要求在消费到该条时检查 key/text 的类型，不把合同外验证偷偷加入题目。
+
+以下保留原答案的核心算法，另附紧凑观察；完整原答与四组断言保留在考卷中。
+
+~~~python
+def iter_localized(records, events):
+    for record in records:
+        raw_key = record["key"]
+        events.append(("read", raw_key))
+        raw_text = record["text"]
+        if not isinstance(raw_key, str) or not isinstance(raw_text, str):
+            raise TypeError("key and text must be strings")
+        key = raw_key.strip().casefold()
+        text = raw_text.strip()
+        if not text:
+            continue
+        item = {"key": key, "text": text, "tags": list(record["tags"])}
+        events.append(("emit", key))
+        yield item
+
+rows = [
+    {"key": " Menu.Start ", "text": " Start ", "tags": ["ui"]},
+    {"key": " Menu.Blank ", "text": " ", "tags": []},
+    {"key": " Menu.Quit ", "text": " Quit ", "tags": ["ui"]},
+]
+events = [("existing",)]
+stream = iter_localized(rows, events)
+assert events == [("existing",)]
+first = next(stream)
+assert first == {"key": "menu.start", "text": "Start", "tags": ["ui"]}
+assert first is not rows[0] and first["tags"] is not rows[0]["tags"]
+assert events == [("existing",), ("read", " Menu.Start "), ("emit", "menu.start")]
+first["tags"].append("reviewed")
+assert rows[0]["tags"] == ["ui"]
+assert [row["key"] for row in stream] == ["menu.quit"]
+assert events[-3:] == [
+    ("read", " Menu.Blank "), ("read", " Menu.Quit "), ("emit", "menu.quit"),
+]
+assert list(stream) == []
+~~~
+
+逐项解释合同，而不只看最终列表：
+
+- **调用与读取分离**：成功创建对象时没有 read；首次推进才读取，yield 后不预读下一条。过滤空 text 时，同一次推进可以读取多个输入。
+- **检查与事件顺序**：read 先于类型检查，失败项没有 emit；既有 events 不清空，错误传播，已经交付的项仍有效。
+- **只做约定转换**：key 去边缘空白并 casefold，text 去边缘空白，只过滤空 text；允许空 key、重复 key，保序，不自作主张去重或排序。
+- **对象所有权明确**：产出新字典和新 tags 列表；字符串元素仍可共享，源记录不被本实现修改。调用方以后修改源数据与输出数据的可见性要按层级判断。
+- **没有创建时快照**：源记录在首次读取前被修改，消费时可能看到新内容；新 tags 列表保存的是该次处理时的标签，不是调用时内容。
+- **有限验证**：四组原答断言分别覆盖正常/所有权、空输入、部分消费/继续/重放、错误前交付/事件/外部尾部；预期异常有明确出现检查，避免 except 分支没走也算通过。
+
+这里的日志帮助观察状态，并不是完整审计系统。保存全部事件、全部产出或大量局部数据都会占用内存；生成器语法本身不承诺固定内存或更快。真实工程若需要别的验证、资源生命周期或恢复策略，应另立合同，不能把本题有限正确性当成全业务保证。
+
+### 22.11 正式工件与工具实践的设计价值
+
+| 正式工件 | 可复用的观察方法 |
+| --- | --- |
+| `01_generator_function_object_and_start_timing.py` | 以实参事件、is 与首次 next 分开调用、对象创建和函数体启动 |
+| `02_yield_resume_local_state_and_shared_objects.py` | 用两条事件轨迹观察独立 count 与共享 record，检查最后产出后的恢复 |
+| `03_return_stopiteration_exhaustion_and_recreation.py` | 单独捕获触发结束的推进，比较 for/list 与显式读取终止值 |
+| `04_generator_expression_and_function_semantics.py` | 在创建与消费之间改名字/改对象，定位来源、参数和自由名字的读取时点 |
+| `05_yield_from_sequential_delegation.py` | 用子段标签、空段和身份，观察一次 next 跨越多个内部步骤 |
+| `06_streaming_materialized_localization_pipeline.py` | 在同一有限输入合同下对照结果、时点、消费、所有权与异常前效果 |
+| `stage_quiz_comprehensions_revisited_and_generators.md` | 用变体、引用图、逐事件阅读和 F1 合同验证迁移，保留原答案和批改账本 |
+
+六个正式脚本在 preparation 已完成 py_compile 和代表性运行；这证明工件可运行，学习者能力则由后续正式主线回答和测验提供证据。批改时整卷严格验证通过 `6` 区、`11` 题、`28` 个 Python 块语法编译；题干客观行为及 F1 原答实现/四组断言另做针对性执行，不能把“28 块编译”写成“28 块全部运行”。
+
+这些实验使用合成内存记录、普通列表/字典、显式异常和事件，不需要真实本地化文件、网络、数据库或 GUI。`prompt_template_manager` 仅是获授权的可选工程背景，本章结论不依赖它实际采用生成器，也没有新增对该项目的功能或改造要求。06 与 F1 的管线价值是建立小型同步接口的消费合同，不是搭建通用框架或新增 capstone。
+
+### 22.12 本阶段作答轨迹、概念混淆与重复错误
+
+以下是可恢复的正式主线回答。它们总体正确；本节区分“需要精修的用词”和“曾经答错的机制”，不把常见坑自动记为本人错误。
+
+| 交互节点 | 已给出的正确判断 | 需要长期保留的概念边界 |
+| --- | --- | --- |
+| 创建后修改 record | 首项 key 为 menu.continue，item is record 仍真 | 形参保存引用，修改夹在绑定与首次执行之间；不是延迟绑定参数 |
+| B 从第一次 yield 恢复 | 先 resume 1，再 yield 2；交出的仍是 original | 外部 first 重绑不改原 dict；保留局部绑定不等于冻结共享对象内容 |
+| list 消费终止摘要 | remaining 为空、后取 value 为 None；start/return 都发生 | 原摘要在 list 触发结束时未被当元素保留，后续 next 不重发 |
+| genexp 与函数参数 | 原题输出 [10, 20] 和 [2, 4]；外部 values 重绑无追溯作用 | “参数已冻结”改为“调用时完成引用绑定”；是否共享可变内容另查 |
+| A 第二个 yield 与 B 启动 | after-A 和 B start 尚未记录 | 原题 B 尚未创建；测验提前创建 B 的变体必须区分对象存在与函数体启动 |
+| streamed 修改 text/tags | 原 rows 的 text、eager 的 text 不变，三方 tags 都新增 reviewed | 改字典槽位与改共享列表不同；新外层字典不等于深复制 |
+| left/right 共享 upstream | 先消费右侧余下合格项，再消费左侧为空 | iter(iterator) 返回自身；两个包装对象不等于两个独立来源游标 |
+
+C14 的“部分消费与耗尽”、C18 的“初始绑定与后续重绑”、C19 的“共享引用与快照证据”在本章得到继续迁移。现有答案与最终批改没有证明这些主干错误仍在反复发生，因此不把历史关注点直接写成本章扣分或补考需求。
+
+本章可见的精度风险集中在过度简写：把保存引用说成冻结、把一次 next 的交付说成函数 return、把所选策略说成唯一必要条件。修复方式是给表述补上**主体、时点、层级和适用条件**，而不是增加新课程。
+
+### 22.13 阶段测验：稳定能力与非扣分精修
+
+| 分区 | 得分 | 主要证据 |
+| --- | ---: | --- |
+| A | 12 / 12 | 对象三层、结束与按需推进保证 |
+| B | 18 / 18 | 调用时间线、局部状态、共享对象与恢复顺序 |
+| C | 16 / 16 | genexp/函数的求值、作用域和失败位置 |
+| D | 16 / 16 | 产出/终止、顺序委托、空子段和两层结束 |
+| E | 20 / 20 | 共享游标、部分消费、失败路径与观察消费 |
+| F | 18 / 18 | 有限流式接口、所有权、合同解释和四组验证 |
+| **总分** | **100 / 100** | **11 / 11 全覆盖，无扣分** |
+
+稳定能力判断：**中级入门前段已经稳固；C20 生成器函数状态与有限流式接口主干达到优秀，具备独立审查、实现和验证小型同步流式数据流程的能力。** 这个结论不等于已掌握双向协程、异步、完整资源管理、性能测量或任意业务框架。
+
+| 原答中的表述风险 | 精确修复 | 判定依据 |
+| --- | --- | --- |
+| D1：“字典由产出值变成列表中的一项” | 字典由原先 return 的终止值改为 yield 的产出值，因此被 list 收集 | 原答其他位置的结果与机制正确，只澄清改写前后角色 |
+| E2：把两种 result 赋值都概括为右侧失败 | list 路径已进入该右侧；eager 在上一句 cleaned 处失败，result 未到达 | 原答已经指出 eager 未创建/执行 nonblank；概括须保留这层事实 |
+| F1：“必须在预览前先完整物化” | 全量物化是原答选择的可行策略；也可保留已消费前缀并结合尾部 | 原题要求可行策略，正确实现不因存在替代方案被扣分 |
+| A1：“yield 返回”“list 只查看” | yield 交出对象供当前 next 返回；list 发起消费 | 机制已正确，用词应避免混淆终止与无效果观察 |
+| A2：“按需逐项生产” | 请求推进到下一次产出/结束；不自动保证无内部物化或每项只读一条 | 对本章流式实现的结论，不能上升为任意生成器的语法保证 |
+
+这些均是**非扣分精修**，没有活跃主干误解，也没有新增补考。可复用修复纪律是：描述改写先列旧角色/新角色；描述失败先判断语句可达；描述设计先区分“我的方案”与“所有方案必须满足的条件”。
+
+### 22.14 工程应知应会、习惯、禁忌与技巧
+
+#### 读代码时
+
+- 标出实参求值、对象创建、首次推进、每个 yield 与下一恢复位置，最后才预测输出。
+- 为每个生成器分别记录暂停/结束，为每个上游分别记录已读位置；读入数量、交付数量和事件数量分开统计。
+- 画引用图时至少区分生成器局部名字、产出字典、嵌套列表和调用方别名；对照原地修改与重绑。
+- 所有“未发生”结论都定位到当前时点；最后一项之后的尾部、空段中的工作和之后才创建的对象不可跳过。
+
+#### 设计和选择接口时
+
+- 明确接收可重遍历来源还是单次迭代器，是否允许多个消费者共享游标；重放策略在预览前确定。
+- 明确检查发生于调用还是消费，失败前是否允许交付前项，已有事件和外部上游由谁保留。
+- 将复制层级写进合同；“新 dict”“新 tags 列表”“读取时快照”分别说明，不用“已物化”代替所有权设计。
+- 在多次遍历、错误时点、缓存和内存需求间选择；简单转换用 genexp，多步骤状态用具名生成器函数。
+
+#### 验证与禁忌
+
+- 用结果比较业务内容，用 is 检查身份，用不可变事件值记录关键时点；同时说明日志本身的共享与增长边界。
+- 覆盖正常、空输入、全过滤、部分消费后继续、耗尽后再用、共享上游、非法第二项和复制层级；按已声明合同选取必要案例。
+- 预期异常要证明真的出现；检查失败后的旧绑定、已交付数据、最后事件和上游尾部，观察尾部本身也会消费。
+- 不把 yield 当复制，不把 break 当耗尽，不把新包装当重放，不把结果相等当全语义等价，不把失败当回滚。
+- 不把所有惰性实现称作更快或常量内存；本章事件与断言只验证有限语义，没有做速度/内存基准。
+- 不因六个教学脚本有重复就抽取公共 src，也不因小型管线可组合就增加通用框架、并发或资源协议。
+
+### 22.15 阶段精髓小结
+
+~~~text
+三类对象：函数产生生成器对象，推进生成器交付数据对象。
+两段时机：实参求值与参数匹配在调用时，函数体在推进时。
+暂停保状态：下次从 yield 后继续；引用保留不冻结可变内容。
+独立看绑定：不同执行有独立局部状态，仍可能共享同一字典或上游。
+最后项非终点：尾部和结束仍需后续推进才会发生。
+产出别终止：yield 值进入数据流，return 值属于结束信号。
+表达式看左端：最左 iterable 即时求值，后续表达式按需读取名字。
+委托看层次：子段结束才回外层；空段可有工作，一次 next 可跨多段。
+消费看游标：iter(iterator) 不重置，新包装也不重放。
+物化看合同：保存结果不等于深复制；重放需要保留或重取所需数据。
+失败看可达：未到达、右侧失败、目标绑定未完成是不同事实。
+验证看边界：结果、身份、事件与消费互补，有限通过不等于无限保证。
+~~~
+
+本节完成 C20 的阶段末知识沉淀；2026-10-30 最终收束已验证并标记为 `closed`，稳定成绩和能力判断不变。下一原子动作是另开会话使用唯一 [C21 启动模板](../docs/C21_BENCHMARKING_AND_FUNCTION_PITFALLS_STARTUP_TEMPLATE.md)执行 preparation。实体书问答属于可选补充，不阻塞关闭；本会话未开始 C21 教学，P4 尚未关闭。

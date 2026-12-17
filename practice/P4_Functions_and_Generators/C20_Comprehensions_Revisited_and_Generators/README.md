@@ -3,7 +3,13 @@
 本目录属于 `P4_Functions_and_Generators / C20_Comprehensions_Revisited_and_Generators`。
 唯一课程范围与节奏权威是 [C20 启动模板](../../../docs/C20_COMPREHENSIONS_REVISITED_AND_GENERATORS_STARTUP_TEMPLATE.md)。
 
-## 角色、依据与准备状态
+## 当前状态
+
+C20 已于 2026-10-30 完成正式主线、测验审批、画像、22.0—22.15 阶段笔记
+及最终收束，生命周期为 `closed`；稳定得分 `100 / 100`，能力判断不变。
+下方准备记录是历史快照，完成证据与唯一下一章身份以文末账本为准。
+
+## 角色、依据与准备状态（2026-10-02 历史记录）
 
 - 章节角色：`normal`。启动模板、[路线图第 6 节](../../../docs/PYTHON_LEARNING_ROADMAP.md)
   和 [C19 收束账本](../C19_Advanced_Function_Topics/README.md) 一致：
@@ -111,7 +117,7 @@ foreach ($chapterFile in $chapterFiles) {
 一定更快或无条件常量内存，保留的事件日志本身也随消费增长。
 用 return 结束生成器，不手工 raise StopIteration 冒充 return。
 
-## 工程背景与下一原子动作
+## 工程背景与准备阶段下一动作（历史记录）
 
 `projects/P3_Statements_and_Syntax/prompt_template_manager/` 可以在后续有需要时
 作静态背景。本轮的六组目标由合成记录覆盖，不要求真实项目使用生成器；
@@ -125,3 +131,59 @@ foreach ($chapterFile in $chapterFiles) {
 核心与必要补救完成后，默认 `mainline 100% -> stage quiz`；
 只有后续明确授权并持久协调关卡，才插入 capstone。测验审批与稳定评分后
 才更新画像，再追加 P4 阶段笔记和执行最终收束。本轮停在准备完成。
+
+## Final Closeout Ledger
+
+- 审计日期：2026-10-30；当前角色：`normal`，P4 仍在进行。
+- Lifecycle phase: `closed`（2026-10-30）；逐文件与唯一模板验证完成后进入终态。
+  可选 follow-up 不重新打开生命周期，后续只按明确新请求补充。
+- 稳定验收：C20 A1—F1 共 `11 / 11` 题审批，`100 / 100`；画像已按最终结论同步。
+- 阶段笔记：`notes/P4_Functions_and_Generators.md` 的 22.0—22.15，2026-10-30 已验证。
+- 能力判断不变：中级入门前段已经稳固；生成器函数状态与有限流式接口主干达到优秀，能够独立审查、实现和验证小型同步流式数据流程。本次收束不增加学习证据、不重新评分。
+- Active-gate：C20 模板未排期 pre-quiz capstone；06、F1 和路线图候选均不追认为项目。可选实体书问答/专题不阻塞关闭。
+- 下一章：`P4_Functions_and_Generators / C21_Benchmarking_and_Function_Pitfalls`。
+- 正式标题：可重复基准、函数陷阱与 P4 收束；角色：`PART closer`。
+- 身份依据：路线图第 6 节的角色表及 6.6 的既定基准/陷阱/P4 综合定位；本轮先补齐正式标题和唯一目标字段，再生成模板。
+- 依赖：C14 的迭代/消费与 C16—C20 的函数、作用域、参数、闭包、递归、注解和流式合同。
+- 唯一目标：`D:\MySoftwareDownload\PythonPractice\LearningPython5E\docs\C21_BENCHMARKING_AND_FUNCTION_PITFALLS_STARTUP_TEMPLATE.md`。
+- Next-template status: `validated`；入场时目标不存在，现有且仅有一份身份一致的模板，结构、范围和协议已通过验证。
+- 下一原子动作：另开新会话，使用[唯一 C21 启动模板](../../../docs/C21_BENCHMARKING_AND_FUNCTION_PITFALLS_STARTUP_TEMPLATE.md)执行 preparation。
+  本会话没有创建 C21 实验或开始教学；P4 尚未关闭。
+
+下列路径均相对仓库根目录；状态依次使用 pending / audited-unchanged / changed / validated。
+
+| 持久记录 | 状态 | 职责、证据或剩余动作 |
+| --- | --- | --- |
+| `README.md` | audited-unchanged | P4 仍进行中；仓库级索引不镜像章级状态 |
+| `AGENTS.md` | audited-unchanged | 安全、目录、环境与长期工作流均未变化 |
+| `docs/README.md` | validated | 唯一 C21 索引、目标存在、链接与 Markdown 通过 |
+| `docs/PYTHON_LEARNING_ROADMAP.md` | validated | C20 完成证据与 C21 唯一身份/标题/角色/路径一致；候选未排期 |
+| `notes/Python_Learning_Profile.md` | validated | 只同步状态/交接；旧历史、能力判断、矩阵和精修保留检查通过 |
+| `notes/P4_Functions_and_Generators.md` | validated | 仅两处状态/交接变化；22.0—22.15 知识与 8 个示例保持原样 |
+| `practice/P4_Functions_and_Generators/C20_Comprehensions_Revisited_and_Generators/README.md` | validated | 当前状态、历史标记、账本、链接和围栏均已核验 |
+| `docs/C21_BENCHMARKING_AND_FUNCTION_PITFALLS_STARTUP_TEMPLATE.md` | validated | 唯一目标、必需字段、有限五组实验、PART closer 与最新教学协议通过 |
+| `docs/C20_COMPREHENSIONS_REVISITED_AND_GENERATORS_STARTUP_TEMPLATE.md` | audited-unchanged | 保留本章历史课程与关卡权威 |
+| `docs/PYTHON_ENVIRONMENT_MIGRATION_PLAN.md` | audited-unchanged | 无解释器、IDE、PATH 或启动钩子变更 |
+| `projects/P3_Statements_and_Syntax/prompt_template_manager/README.md` | audited-unchanged | 仅静态背景；用法、依赖、架构和限制未变化 |
+| `practice/P4_Functions_and_Generators/C20_Comprehensions_Revisited_and_Generators/stage_quiz_comprehensions_revisited_and_generators.md` | audited-unchanged | 原作答、完整批改、稳定 100/100 与画像块保留 |
+| 本章六个正式编号 Python 脚本 | audited-unchanged | 无实现变更；已有准备验证和批改运行证据 |
+
+验证证据（2026-10-30，项目 CPython 3.14.5）：
+
+- 六份变更/新增 Markdown 的 UTF-8、标题、结尾换行、行末空白和围栏配对通过；
+  索引/章节链接及 scoped git diff --check 通过。
+- C21 身份、正式标题、PART closer、唯一目标、必需模板字段和五组有限实验计划
+  通过结构检查与独立内容审查；没有创建 C21 practice 目录或启动教学。
+- C20 严格考卷验证通过：6 区、11 题、28 个 Python 块编译；逐题及分区分值
+  12 + 18 + 16 + 16 + 20 + 18 = 100，所有题 approved，无重新评分。
+- 12 个保护文件哈希与入场基线一致，包括原考卷、六脚本、历史 C20 模板、
+  根 README、AGENTS、环境计划及相关项目 README。
+- 画像只更新局部状态并追加本次收束历史；去掉新增历史、回推授权状态修改后，
+  与入场原文一致，旧历史、判断、矩阵与精度表完整保留。
+  P4 笔记只有两处状态/交接变化，知识内容和已验证的 8 个 Python 示例未改。
+- 模板的一条字面关键词断言与既有同义措辞不符；修正检查器匹配后全部通过，
+  未因此改课程、评分、安全规则或绕过编辑链路。
+
+入场 dirty-worktree：P4 笔记、学习画像和 C20 已作答/批改考卷均有未暂存修改。
+本轮保留这些内容，只对授权的状态字段做局部更新；不操作索引、不提交、
+不清理无关文件、不操作 tests/，不更新用户级 Codex memory。
