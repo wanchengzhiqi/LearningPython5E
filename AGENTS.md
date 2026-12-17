@@ -82,12 +82,18 @@
 
 常见入口：
 
+以下示例从仓库根目录执行，明确使用当前学习虚拟环境。
+实际解释器应以 `sys.version` 和 `sys.executable` 为准。
+
 ```powershell
-python projects\P1_Getting_Started\myimporter_system\runtime_service.py
-python projects\P1_Getting_Started\myimporter_system\cli.py list
-python projects\P1_Getting_Started\myimporter_system\cli.py reload plugin_a
-python projects\P1_Getting_Started\myimporter_system\web_ui\web_ui.py
+& .\.venv-py314\Scripts\python.exe projects\P1_Getting_Started\myimporter_system\runtime_service.py
+& .\.venv-py314\Scripts\python.exe projects\P1_Getting_Started\myimporter_system\cli.py list
+& .\.venv-py314\Scripts\python.exe projects\P1_Getting_Started\myimporter_system\cli.py reload plugin_a
+& .\.venv-py314\Scripts\python.exe projects\P1_Getting_Started\myimporter_system\web_ui\web_ui.py
 ```
+
+仅在当前学习或调试任务确实需要时执行对应入口。
+不要仅为了验证文档中的示例而启动服务或改变运行状态。
 
 ### P2: localization_resource_auditor
 
@@ -119,17 +125,110 @@ python projects\P1_Getting_Started\myimporter_system\web_ui\web_ui.py
   日志来源。新 Python `3.14.5` 与 `.venv-py314` 当前保持干净，不要未经授权
   复制全局启动钩子。
 
+## Editing and Runtime Boundaries
+
+- 日常学习、Python 代码运行及相关验证默认使用 `.venv-py314`。
+- 普通文件编辑遵循当前有效的全局规则、项目规则和本次用户授权。
+- Python 解释器选择与文件编辑工具选择分别判断。
+- 不因历史任务曾经使用 Base64、Python subprocess 或特定补丁引擎，
+  自动要求所有后续文件编辑继续使用相同操作路径。
+- 如当前有效规则明确要求特定编辑路径，应严格遵循。
+- 保持 UTF-8、既有学习轨迹、用户作答内容和无关工作区变更。
+- 不擅自更新全局 Codex 记忆。
+
 ## Git Automation Boundary
 
-- Git hygiene automation may stage, commit, and push learning-theme files,
-  including notes, assets, practice scripts, project resources, quizzes, and
-  learning-profile artifacts.
-- `tests/` is a hard exclusion. Do not stage, unstage, commit, delete, move,
-  edit, clean up, or otherwise operate on files under `tests/`.
-- If a `tests/` path is already staged, leave it exactly as-is and use explicit
-  pathspecs for authorized files.
-- Generated, cache, temporary, and IDE files such as `__pycache__/`, `.pyc`,
-  `.venv/`, and `.idea/` remain ignored unless explicitly authorized.
+- Git hygiene automation may stage, commit, and push authorized
+  learning-theme materials.
+
+- Authorized learning materials include ordinary learning notes,
+  educational assets, chapter and stage README files, practice scripts,
+  exercise data, approved learning outputs, project source and resources,
+  quizzes, and ordinary learning-profile documents.
+
+- Existing authorization for ordinary learning materials remains
+  effective subject to the exclusions below.
+
+- Use explicit authorized paths for Git operations.
+
+- Inspect the intended commit scope and outgoing commits before
+  publishing them.
+
+- Do not assume that content is authorized merely because it is
+  already staged, tracked, committed, or located inside this repository.
+
+### Protected tests directory
+
+- `tests/` is a hard exclusion.
+
+- Do not read, enumerate, stage, unstage, commit, edit, delete, move,
+  clean up, format, or otherwise operate on files under `tests/`.
+
+- Preserve existing staged or unstaged changes involving `tests/`.
+
+- Use explicit authorized pathspecs and avoid operations that require
+  accessing the protected directory.
+
+- Stop the affected Git operation if the authorized work cannot be
+  completed without violating the exclusion.
+
+### Local-only learning-profile automation artifacts
+
+- Private learning-profile snapshots and profile-derived artifacts
+  produced by the `gmail-self-send-delivery-test` automation must remain
+  local-only.
+
+- This protection applies regardless of filename, storage directory,
+  file format, or subsequent renaming when the origin is known.
+
+- Protect derivative images, converted copies, private assessment
+  reports, and companion metadata produced by that automation.
+
+- Never automatically stage, commit, push, upload, attach, or otherwise
+  publish protected private artifacts.
+
+- Exclude the following directory from automatic Git operations:
+
+  `automation_artifacts/gmail-self-send-delivery-test/`
+
+- Do not add private artifacts through a broad Git staging operation.
+
+- If a newly protected artifact is already staged or included in
+  unpublished history, preserve its current state, stop the affected
+  publication operation, and report the situation.
+
+- Do not automatically unstage files, rewrite Git history, delete
+  snapshots, remove tracked artifacts, or change repository visibility.
+
+### Historical trial images
+
+The user has reviewed and accepted the existing public history of:
+
+- `automation_artifacts/gmail-self-send-delivery-test/python_profile_snapshot_ai_trial_2026-05-18.png`
+- `automation_artifacts/gmail-self-send-delivery-test/python_profile_snapshot_ai_trial_2026-05-18_v2.png`
+
+Preserve their existing historical and repository state.
+
+Do not automatically stage or commit their working-tree absence.
+Do not restore, remove, replace, republish, or rewrite these historical
+artifacts without a separate user instruction.
+
+Their historical acceptance does not authorize publication of new
+learning-profile snapshots or derivatives.
+
+### Generated and unrelated files
+
+- Ignore generated, cache, temporary, IDE, and environment files such
+  as `__pycache__/`, `.pyc`, `.venv/`, `.venv-py*/`, and `.idea/`
+  unless explicitly authorized.
+
+- Keep unrelated automation artifacts and local databases outside
+  automatic learning-material commits.
+
+- Report ambiguous files instead of silently expanding the authorized
+  publication scope.
+
+- Preserve unrelated existing index changes and working-tree changes.
 
 ## Runtime Notes
 

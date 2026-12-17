@@ -26,3 +26,6 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+
+# Private local-only learning-profile automation artifacts
+/automation_artifacts/gmail-self-send-delivery-test/
